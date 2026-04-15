@@ -319,18 +319,60 @@
     </div>
 
     <script>
-        document.getElementById('contactForm').addEventListener('submit', function(e) {
+        const MATON_KEY = 'Frnm7VWYjIM8xz2cKkBuXjKQsOon5H8mmaRQdJzzYhLSVD4yarXiWCLYmfSYRCYf0nSr-rid6gMU2sqHekH8NnA7_aW-17LSErk';
+        const AIRTABLE_BASE = 'appGlztR5YUNKNZFr';
+        const AIRTABLE_TABLE = 'tbl9pqiHQd51g0Exe';
+
+        async function submitToAirtable(data) {
+          const res = await fetch(`https://gateway.maton.ai/airtable/v0/${AIRTABLE_BASE}/${AIRTABLE_TABLE}`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${MATON_KEY}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              records: [{
+                fields: {
+                  'Name': data.name,
+                  'Email': data.email,
+                  'Phone': data.phone || '',
+                  'Type': data.type,
+                  'Subject': data.subject,
+                  'Message': data.message,
+                  'Submitted At': new Date().toISOString().split('T')[0]
+                }
+              }]
+            })
+          });
+          if (!res.ok) throw new Error('Submission failed');
+          return await res.json();
+        }
+
+        document.getElementById('contactForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-            
+
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
             btn.textContent = 'שולח...';
-            
-            // Simulate sending (replace with actual form submission)
-            setTimeout(() => {
-                document.getElementById('formBody').style.display = 'none';
-                document.getElementById('successMessage').classList.add('show');
-            }, 1500);
+
+            const formData = {
+              name: document.getElementById('name').value,
+              email: document.getElementById('email').value,
+              phone: document.getElementById('phone').value,
+              type: document.querySelector('input[name="type"]:checked').value,
+              subject: document.getElementById('subject').value,
+              message: document.getElementById('message').value
+            };
+
+            try {
+              await submitToAirtable(formData);
+              document.getElementById('formBody').style.display = 'none';
+              document.getElementById('successMessage').classList.add('show');
+            } catch(err) {
+              btn.disabled = false;
+              btn.textContent = 'שלח הודעה ✉️';
+              alert('שגיאה בשליחה. נסה שוב.');
+            }
         });
     </script>
 </body>
